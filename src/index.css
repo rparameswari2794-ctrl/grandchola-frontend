@@ -1,0 +1,24 @@
+/* Navbar.css */
+.nav-link{font-weight: 600;color: white;}
+.nav-link.active {
+  color: white !important;
+  font-weight: 600;
+  border-bottom: 2px solid #d32f2f;
+}
+
+/* Optional hover effect */
+.nav-link:hover {
+  color: #d32f2f !important;
+}
+
+/* For dropdown items */
+.dropdown-item.active {
+  color: black !important;
+  font-weight: 600;
+  background-color: #f8f9fa;
+}
+
+.dropdown-item:active {
+  background-color: #d32f2f;
+  color: white;
+}
