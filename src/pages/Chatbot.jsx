@@ -2,6 +2,9 @@ import React, { useState, useEffect, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import axios from "axios";
 
+const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:8000';
+
+
 function Chatbot() {
   const navigate = useNavigate();
   const [messages, setMessages] = useState([]);
@@ -49,7 +52,7 @@ function Chatbot() {
 
   const fetchChatHistory = async (sessionId) => {
     try {
-      const response = await axios.get(`/api/chat/?session_id=${sessionId}`);
+      const response = await axios.get(`${API_BASE_URL}/chat/?session_id=${sessionId}`);
       if (response.data && response.data.length > 0) {
         const history = response.data.map((chat) => ({
           id: chat.id,
@@ -102,7 +105,7 @@ function Chatbot() {
     setLoading(true);
 
     try {
-      const response = await axios.post("/api/chat/", {
+      const response = await axios.post(`${API_BASE_URL}/chat/`, {
         message: messageToSend, // Send the exact message
         session_id: sessionId,
       });
