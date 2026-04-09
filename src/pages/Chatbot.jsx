@@ -62,7 +62,7 @@ function Chatbot() {
       const token = localStorage.getItem("access_token");
       if (!token) return;
       
-      const response = await axios.get(`${API_BASE_URL}/api/chat/?session_id=${sessionId}`, {
+      const response = await axios.get(`${API_BASE_URL}/chat/?session_id=${sessionId}`, {
         headers: { Authorization: `Bearer ${token}` }
       });
       
@@ -127,7 +127,7 @@ function Chatbot() {
     setLoading(true);
 
     try {
-      const response = await axios.post(`${API_BASE_URL}/api/chat/`, {
+      const response = await axios.post(`${API_BASE_URL}/chat/`, {
         message: messageToSend,
         session_id: sessionId,
       }, {
