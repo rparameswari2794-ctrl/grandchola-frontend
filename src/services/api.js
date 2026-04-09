@@ -14,7 +14,7 @@ export const publicApi = axios.create({
 
 // Private API instance (with authentication headers)
 export const privateApi = axios.create({
-  baseURL: BASE_URL,
+  baseURL: `${BASE_URL}/api`,
   headers: {
     'Content-Type': 'application/json',
   },
