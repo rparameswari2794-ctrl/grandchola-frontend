@@ -48,7 +48,7 @@ export const CartProvider = ({ children }) => {
 
     setLoading(true);
     try {
-      const response = await axios.get(`${API_BASE_URL}/api/cart/`, {
+      const response = await axios.get(`${API_BASE_URL}/cart/`, {
         headers: { Authorization: `Bearer ${token}` }
       });
       
@@ -90,7 +90,7 @@ export const CartProvider = ({ children }) => {
     setCartCount(prevCount => prevCount + quantity);
     
     try {
-      await axios.post(`${API_BASE_URL}/api/cart/`, 
+      await axios.post(`${API_BASE_URL}/cart/`, 
         { food_id: foodId, quantity: quantity },
         { headers: { Authorization: `Bearer ${token}` } }
       );
@@ -126,7 +126,7 @@ export const CartProvider = ({ children }) => {
     );
 
     try {
-      await axios.put(`${API_BASE_URL}/api/cart/${itemId}/`, 
+      await axios.put(`${API_BASE_URL}/cart/${itemId}/`, 
         { quantity: newQuantity },
         { headers: { Authorization: `Bearer ${token}` } }
       );
@@ -154,7 +154,7 @@ export const CartProvider = ({ children }) => {
     setCartItems(prevItems => prevItems.filter(item => item.id !== itemId));
 
     try {
-      await axios.delete(`${API_BASE_URL}/api/cart/${itemId}/`, {
+      await axios.delete(`${API_BASE_URL}/cart/${itemId}/`, {
         headers: { Authorization: `Bearer ${token}` }
       });
       
@@ -178,7 +178,7 @@ export const CartProvider = ({ children }) => {
     setCartSummary({ subtotal: 0, cgst: 0, sgst: 0, total: 0 });
 
     try {
-      await axios.delete(`${API_BASE_URL}/api/cart/clear/`, {
+      await axios.delete(`${API_BASE_URL}/cart/clear/`, {
         headers: { Authorization: `Bearer ${token}` }
       });
       

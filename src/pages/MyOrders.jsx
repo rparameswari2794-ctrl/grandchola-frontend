@@ -38,7 +38,7 @@ function MyOrders() {
     try {
       setLoading(true);
       const token = localStorage.getItem("access_token");
-      const response = await axios.get(`${API_BASE_URL}/api/orders/`, {
+      const response = await axios.get(`${API_BASE_URL}/orders/`, {
         headers: { Authorization: `Bearer ${token}` }
       });
       setOrders(response.data);
@@ -73,7 +73,7 @@ function MyOrders() {
     setCancelling(orderId);
     try {
       const token = localStorage.getItem("access_token");
-      const response = await axios.post(`${API_BASE_URL}/api/order/${orderId}/cancel/`, {}, {
+      const response = await axios.post(`${API_BASE_URL}/order/${orderId}/cancel/`, {}, {
         headers: { Authorization: `Bearer ${token}` }
       });
       if (response.data.success) {
@@ -92,7 +92,7 @@ function MyOrders() {
     try {
       const token = localStorage.getItem("access_token");
       for (const item of order.order_items) {
-        await axios.post(`${API_BASE_URL}/api/cart/`, {
+        await axios.post(`${API_BASE_URL}/cart/`, {
           food_id: item.food_item.id,
           quantity: item.quantity,
         }, {

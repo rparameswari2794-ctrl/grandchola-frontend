@@ -150,7 +150,7 @@ function Home() {
   const fetchSliders = async () => {
     try {
       // Use publicApi for public endpoints
-      const response = await api.public.get('/api/sliders/');
+      const response = await api.public.get('/sliders/');
       console.log("Sliders response:", response.data);
       
       if (response.data && response.data.sliders && response.data.sliders.length > 0) {
@@ -167,7 +167,7 @@ function Home() {
   const fetchSpecialDishes = async () => {
     try {
       // Use publicApi for public endpoints
-      const response = await api.public.get('/api/special-dishes/');
+      const response = await api.public.get('/special-dishes/');
       console.log("Special Dishes API Response:", response.data);
       
       if (response.data && response.data.special_dishes && response.data.special_dishes.length > 0) {
@@ -185,7 +185,7 @@ function Home() {
   const fetchTestimonials = async () => {
     try {
       // Use publicApi for public endpoints
-      const response = await api.public.get('/api/testimonials/');
+      const response = await api.public.get('/testimonials/');
       console.log("Testimonials response:", response.data);
       
       if (response.data && response.data.testimonials && response.data.testimonials.length > 0) {

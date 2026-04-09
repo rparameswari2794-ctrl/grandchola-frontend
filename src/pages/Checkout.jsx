@@ -55,7 +55,7 @@ function Checkout() {
   const loadUserProfile = async () => {
     try {
       const token = localStorage.getItem("access_token");
-      const response = await axios.get(`${API_BASE_URL}/api/profile/`, {
+      const response = await axios.get(`${API_BASE_URL}/profile/`, {
         headers: { Authorization: `Bearer ${token}` }
       });
       
@@ -115,7 +115,7 @@ function Checkout() {
     
     try {
       const token = localStorage.getItem("access_token");
-      const response = await axios.post(`${API_BASE_URL}/api/create-order/`, formData, {
+      const response = await axios.post(`${API_BASE_URL}/create-order/`, formData, {
         headers: { Authorization: `Bearer ${token}` }
       });
       
@@ -169,7 +169,7 @@ function Checkout() {
     setProcessing(true);
     try {
       const token = localStorage.getItem("access_token");
-      const response = await axios.post(`${API_BASE_URL}/api/verify-payment/`, {
+      const response = await axios.post(`${API_BASE_URL}/verify-payment/`, {
         razorpay_order_id: paymentResponse.razorpay_order_id,
         razorpay_payment_id: paymentResponse.razorpay_payment_id,
         razorpay_signature: paymentResponse.razorpay_signature

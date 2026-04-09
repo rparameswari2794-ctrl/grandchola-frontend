@@ -131,7 +131,7 @@ function Menu() {
     if (!token) return;
     
     // ✅ Change this line
-    const response = await axios.get(`${API_BASE_URL}/api/wishlist/`, {
+    const response = await axios.get(`${API_BASE_URL}/wishlist/`, {
       headers: { Authorization: `Bearer ${token}` }
     });
     
@@ -147,7 +147,7 @@ function Menu() {
     setLoading(true);
     setError(null);
     // ✅ Change this line
-    const response = await axios.get(`${API_BASE_URL}/api/search/`);
+    const response = await axios.get(`${API_BASE_URL}/search/`);
     
     const results = response.data.results || [];
     setFoods(results);
@@ -233,7 +233,7 @@ function Menu() {
   setAddingToCart(prev => ({ ...prev, [foodId]: true }));
   try {
     // ✅ Change this line
-    await axios.post(`${API_BASE_URL}/api/cart/`, 
+    await axios.post(`${API_BASE_URL}/cart/`, 
       { food_id: foodId, quantity: 1 },
       { headers: { Authorization: `Bearer ${token}` } }
     );
@@ -276,7 +276,7 @@ function Menu() {
   try {
     if (isInWishlist) {
       // ✅ Change this line
-      await axios.delete(`${API_BASE_URL}/api/wishlist/${foodId}/`, {
+      await axios.delete(`${API_BASE_URL}/wishlist/${foodId}/`, {
         headers: { Authorization: `Bearer ${token}` }
       });
       setWishlistItems(prev => {
@@ -288,7 +288,7 @@ function Menu() {
       window.dispatchEvent(new Event('refreshWishlist'));
     } else {
       // ✅ Change this line
-      await axios.post(`${API_BASE_URL}/api/wishlist/`, 
+      await axios.post(`${API_BASE_URL}/wishlist/`, 
         { food_id: foodId }, 
         { headers: { Authorization: `Bearer ${token}` } }
       );

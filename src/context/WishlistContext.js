@@ -34,7 +34,7 @@ export const WishlistProvider = ({ children }) => {
 
     setLoading(true);
     try {
-      const response = await axios.get(`${API_BASE_URL}/api/wishlist/`, {
+      const response = await axios.get(`${API_BASE_URL}/wishlist/`, {
         headers: { Authorization: `Bearer ${token}` }
       });
       setWishlistItems(response.data);
@@ -58,7 +58,7 @@ export const WishlistProvider = ({ children }) => {
     }
 
     try {
-      await axios.post(`${API_BASE_URL}/api/wishlist/`, 
+      await axios.post(`${API_BASE_URL}/wishlist/`, 
         { food_id: foodId }, 
         { headers: { Authorization: `Bearer ${token}` } }
       );
@@ -81,7 +81,7 @@ export const WishlistProvider = ({ children }) => {
     }
 
     try {
-      await axios.delete(`${API_BASE_URL}/api/wishlist/${foodId}/`, {
+      await axios.delete(`${API_BASE_URL}/wishlist/${foodId}/`, {
         headers: { Authorization: `Bearer ${token}` }
       });
       await fetchWishlist();
@@ -104,7 +104,7 @@ export const WishlistProvider = ({ children }) => {
 
     try {
       for (const item of wishlistItems) {
-        await axios.delete(`${API_BASE_URL}/api/wishlist/${item.food_id}/`, {
+        await axios.delete(`${API_BASE_URL}/wishlist/${item.food_id}/`, {
           headers: { Authorization: `Bearer ${token}` }
         });
       }
