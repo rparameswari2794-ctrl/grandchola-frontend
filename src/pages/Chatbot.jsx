@@ -4,7 +4,6 @@ import axios from "axios";
 
 const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:8000';
 
-
 function Chatbot() {
   const navigate = useNavigate();
   const [messages, setMessages] = useState([]);
@@ -16,6 +15,13 @@ function Chatbot() {
   const messagesEndRef = useRef(null);
 
   useEffect(() => {
+    // Check if user is logged in
+    const token = localStorage.getItem("access_token");
+    if (!token) {
+      navigate("/login");
+      return;
+    }
+
     let storedSessionId = localStorage.getItem("chat_session_id");
     if (!storedSessionId) {
       storedSessionId = generateSessionId();
@@ -50,9 +56,16 @@ function Chatbot() {
     return "session_" + Date.now() + "_" + Math.random().toString(36).substr(2, 9);
   };
 
+  // ✅ Fixed: Added authentication header and correct /api/ path
   const fetchChatHistory = async (sessionId) => {
     try {
-      const response = await axios.get(`${API_BASE_URL}/chat/?session_id=${sessionId}`);
+      const token = localStorage.getItem("access_token");
+      if (!token) return;
+      
+      const response = await axios.get(`${API_BASE_URL}/api/chat/?session_id=${sessionId}`, {
+        headers: { Authorization: `Bearer ${token}` }
+      });
+      
       if (response.data && response.data.length > 0) {
         const history = response.data.map((chat) => ({
           id: chat.id,
@@ -79,6 +92,9 @@ function Chatbot() {
       }
     } catch (error) {
       console.error("Error fetching chat history:", error);
+      if (error.response?.status === 401) {
+        navigate("/login");
+      }
     }
   };
 
@@ -86,11 +102,17 @@ function Chatbot() {
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
   };
 
+  // ✅ Fixed: Added authentication header and correct /api/ path
   const sendMessage = async () => {
     const messageToSend = inputMessage.trim();
     if (!messageToSend) return;
 
-    // Debug log to verify message
+    const token = localStorage.getItem("access_token");
+    if (!token) {
+      navigate("/login");
+      return;
+    }
+
     console.log("Sending message to backend:", messageToSend);
 
     const userMessage = {
@@ -105,9 +127,11 @@ function Chatbot() {
     setLoading(true);
 
     try {
-      const response = await axios.post(`${API_BASE_URL}/chat/`, {
-        message: messageToSend, // Send the exact message
+      const response = await axios.post(`${API_BASE_URL}/api/chat/`, {
+        message: messageToSend,
         session_id: sessionId,
+      }, {
+        headers: { Authorization: `Bearer ${token}` }
       });
 
       const botMessage = {
@@ -120,13 +144,24 @@ function Chatbot() {
       setMessages((prev) => [...prev, botMessage]);
     } catch (error) {
       console.error("Error sending message:", error);
-      const errorMessage = {
-        id: Date.now() + 1,
-        text: "Sorry, I'm having trouble connecting. Please try again later.",
-        sender: "bot",
-        timestamp: new Date(),
-      };
-      setMessages((prev) => [...prev, errorMessage]);
+      if (error.response?.status === 401) {
+        const errorMessage = {
+          id: Date.now() + 1,
+          text: "Your session has expired. Please login again.",
+          sender: "bot",
+          timestamp: new Date(),
+        };
+        setMessages((prev) => [...prev, errorMessage]);
+        setTimeout(() => navigate("/login"), 2000);
+      } else {
+        const errorMessage = {
+          id: Date.now() + 1,
+          text: "Sorry, I'm having trouble connecting. Please try again later.",
+          sender: "bot",
+          timestamp: new Date(),
+        };
+        setMessages((prev) => [...prev, errorMessage]);
+      }
     } finally {
       setLoading(false);
     }
@@ -138,11 +173,9 @@ function Chatbot() {
     }
   };
 
-  // REMOVED Track Order button from quick replies
   const quickReplies = [
     { text: "Show Menu", icon: "fa-utensils", command: "menu" },
     { text: "My Orders", icon: "fa-receipt", command: "my orders" },
-    // "Track Order" button removed
     { text: "Cancel Order", icon: "fa-times-circle", command: "cancel order" },
     { text: "Give Feedback", icon: "fa-star", command: "give feedback" },
     { text: "Help", icon: "fa-question-circle", command: "help" },
