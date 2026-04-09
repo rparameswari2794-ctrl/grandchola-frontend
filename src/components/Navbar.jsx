@@ -91,7 +91,7 @@ function Navbar({ isLoggedIn }) {
       if (searchQuery.length > 0) {
         try {
           // ✅ Updated URL to use environment variable
-          const response = await fetch(`${API_BASE_URL}/api/search/?q=${encodeURIComponent(searchQuery)}`);
+          const response = await fetch(`${API_BASE_URL}/search/?q=${encodeURIComponent(searchQuery)}`);
           const data = await response.json();
           
           const foodSuggestions = (data.results || []).slice(0, 6);
@@ -150,23 +150,60 @@ function Navbar({ isLoggedIn }) {
     setIsSearchOpen(false);
   };
 
-  const handleLogout = () => {
+
+
+const handleLogout = async () => {
+  try {
+    const token = localStorage.getItem("access_token");
+    const refreshToken = localStorage.getItem("refresh_token");
+    const sessionId = localStorage.getItem("session_id");
+    
+    // Call the logout API if we have a token
+    if (token) {
+      try {
+        await axios.post(`${API_BASE_URL}/logout/`, {
+          refresh: refreshToken,
+          session_id: sessionId,
+          logout_all: false  // Set to true if you want to logout from all devices
+        }, {
+          headers: { 
+            'Authorization': `Bearer ${token}`,
+            'Content-Type': 'application/json'
+          }
+        });
+      } catch (apiError) {
+        console.error("Logout API error:", apiError);
+        // Continue with local cleanup even if API fails
+      }
+    }
+  } catch (error) {
+    console.error("Logout error:", error);
+  } finally {
+    // Always clear local storage regardless of API success
     localStorage.removeItem('access_token');
     localStorage.removeItem('refresh_token');
     localStorage.removeItem('session_id');
     localStorage.removeItem('user');
     localStorage.removeItem('username');
     localStorage.removeItem('email');
+    localStorage.removeItem('chat_session_id');
     
+    // Clear axios defaults
     delete axios.defaults.headers.common['Authorization'];
     delete axios.defaults.headers.common['X-Session-ID'];
     
-    // Reset fetch flags
-    hasFetchedCart.current = false;
-    hasFetchedWishlist.current = false;
+    // Reset fetch flags if they exist
+    if (typeof hasFetchedCart !== 'undefined' && hasFetchedCart.current) {
+      hasFetchedCart.current = false;
+    }
+    if (typeof hasFetchedWishlist !== 'undefined' && hasFetchedWishlist.current) {
+      hasFetchedWishlist.current = false;
+    }
     
-    window.location.href = '/login';
-  };
+    // Redirect to home page
+    window.location.href = '/';
+  }
+};
 
   return (
     <nav className="navbar navbar-expand-lg bg-dark navbar-dark px-3 shadow-sm sticky-top">
