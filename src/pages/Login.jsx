@@ -36,7 +36,7 @@ function Login({ setIsLoggedIn }) {
     try {
       // ✅ Correct API call
       const response = await axios.post(
-        `${API_BASE_URL}/api/login/`,
+        `${API_BASE_URL}/login/`,
         {
           username: formData.username,
           password: formData.password,
