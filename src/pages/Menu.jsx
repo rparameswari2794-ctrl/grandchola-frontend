@@ -3,6 +3,8 @@ import { useNavigate, Link, useLocation } from "react-router-dom";
 import axios from "axios";
 
 const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:8000';
+// For images - use root domain without /api
+const MEDIA_BASE_URL = import.meta.env.VITE_API_URL ? 'https://eswari0207.pythonanywhere.com' : 'http://localhost:8000';
 
 // Local fallback image
 const FALLBACK_IMAGE = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='200' viewBox='0 0 300 200'%3E%3Crect width='300' height='200' fill='%23f0f0f0'/%3E%3Ctext x='50%25' y='50%25' text-anchor='middle' dy='.3em' fill='%23999' font-size='14'%3E🍕 No Image%3C/text%3E%3C/svg%3E";
@@ -126,45 +128,43 @@ function Menu() {
   };
 
   const fetchWishlist = async () => {
-  try {
-    const token = localStorage.getItem("access_token");
-    if (!token) return;
-    
-    // ✅ Change this line
-    const response = await axios.get(`${API_BASE_URL}/api/wishlist/`, {
-      headers: { Authorization: `Bearer ${token}` }
-    });
-    
-    const wishlistSet = new Set(response.data.map(item => item.food_id));
-    setWishlistItems(wishlistSet);
-  } catch (error) {
-    console.error("Error fetching wishlist:", error);
-  }
-};
+    try {
+      const token = localStorage.getItem("access_token");
+      if (!token) return;
+      
+      const response = await axios.get(`${API_BASE_URL}/api/wishlist/`, {
+        headers: { Authorization: `Bearer ${token}` }
+      });
+      
+      const wishlistSet = new Set(response.data.map(item => item.food_id));
+      setWishlistItems(wishlistSet);
+    } catch (error) {
+      console.error("Error fetching wishlist:", error);
+    }
+  };
 
   const fetchFoods = async () => {
-  try {
-    setLoading(true);
-    setError(null);
-    // ✅ Change this line
-    const response = await axios.get(`${API_BASE_URL}/api/search/`);
-    
-    const results = response.data.results || [];
-    setFoods(results);
-    setFilteredFoods(results);
-    
-    if (results.length === 0) {
-      setError("No food items found. Please check back later.");
+    try {
+      setLoading(true);
+      setError(null);
+      const response = await axios.get(`${API_BASE_URL}/api/search/`);
+      
+      const results = response.data.results || [];
+      setFoods(results);
+      setFilteredFoods(results);
+      
+      if (results.length === 0) {
+        setError("No food items found. Please check back later.");
+      }
+    } catch (error) {
+      console.error("Error fetching foods:", error);
+      setError("Failed to load menu. Please refresh the page.");
+      setFoods([]);
+      setFilteredFoods([]);
+    } finally {
+      setLoading(false);
     }
-  } catch (error) {
-    console.error("Error fetching foods:", error);
-    setError("Failed to load menu. Please refresh the page.");
-    setFoods([]);
-    setFilteredFoods([]);
-  } finally {
-    setLoading(false);
-  }
-};
+  };
 
   // ========== HELPER FUNCTIONS ==========
   
@@ -177,30 +177,29 @@ function Menu() {
     setToast({ show: true, message, type });
   };
 
+  // ✅ FIXED: Correct image URL function
   const getImageUrl = (food) => {
-  if (imageErrors[food.id]) {
+    if (imageErrors[food.id]) {
+      return FALLBACK_IMAGE;
+    }
+    
+    if (food.image) {
+      if (food.image.startsWith('http')) {
+        // Replace localhost with production URL if needed
+        return food.image.replace('http://localhost:8000', MEDIA_BASE_URL);
+      }
+      if (food.image.startsWith('/media/')) {
+        return `${MEDIA_BASE_URL}${food.image}`;
+      }
+      return `${MEDIA_BASE_URL}/media/${food.image}`;
+    }
+    
+    if (food.image_url && food.image_url !== 'https://via.placeholder.com/300') {
+      return food.image_url;
+    }
+    
     return FALLBACK_IMAGE;
-  }
-  
-  // Get the base URL without /api for images
-  const baseUrl = import.meta.env.VITE_API_URL || 'http://localhost:8000';
-  
-  if (food.image) {
-    if (food.image.startsWith('http')) {
-      return food.image;
-    }
-    if (food.image.startsWith('/media/')) {
-      return `${baseUrl}${food.image}`;
-    }
-    return `${baseUrl}/media/${food.image}`;
-  }
-  
-  if (food.image_url && food.image_url !== 'https://via.placeholder.com/300') {
-    return food.image_url;
-  }
-  
-  return FALLBACK_IMAGE;
-};
+  };
 
   const handleImageError = (foodId) => {
     setImageErrors(prev => ({ ...prev, [foodId]: true }));
@@ -222,96 +221,93 @@ function Menu() {
 
   // ========== CART FUNCTIONS ==========
   
- const addToCart = async (foodId, foodName) => {
-  const token = localStorage.getItem("access_token");
-  const user = localStorage.getItem("user");
-  
-  if (!token || !user) {
-    setPendingItem({ id: foodId, name: foodName });
-    setPendingAction("cart");
-    setShowLoginModal(true);
-    return;
-  }
-
-  setAddingToCart(prev => ({ ...prev, [foodId]: true }));
-  try {
-    // ✅ Change this line
-    await axios.post(`${API_BASE_URL}/api/cart/`, 
-      { food_id: foodId, quantity: 1 },
-      { headers: { Authorization: `Bearer ${token}` } }
-    );
-    showToast(`"${foodName}" added to cart successfully!`, "success");
+  const addToCart = async (foodId, foodName) => {
+    const token = localStorage.getItem("access_token");
+    const user = localStorage.getItem("user");
     
-    window.dispatchEvent(new Event('refreshCart'));
-    window.dispatchEvent(new CustomEvent('cartUpdated'));
-    
-  } catch (error) {
-    console.error("Error adding to cart:", error);
-    if (error.response?.status === 401) {
-      localStorage.clear();
-      showToast("Session expired. Please login again.", "error");
-      setTimeout(() => navigate("/login"), 2000);
-    } else {
-      showToast("Failed to add to cart. Please try again.", "error");
+    if (!token || !user) {
+      setPendingItem({ id: foodId, name: foodName });
+      setPendingAction("cart");
+      setShowLoginModal(true);
+      return;
     }
-  } finally {
-    setAddingToCart(prev => ({ ...prev, [foodId]: false }));
-  }
-};
+
+    setAddingToCart(prev => ({ ...prev, [foodId]: true }));
+    try {
+      await axios.post(`${API_BASE_URL}/api/cart/`, 
+        { food_id: foodId, quantity: 1 },
+        { headers: { Authorization: `Bearer ${token}` } }
+      );
+      showToast(`"${foodName}" added to cart successfully!`, "success");
+      
+      window.dispatchEvent(new Event('refreshCart'));
+      window.dispatchEvent(new CustomEvent('cartUpdated'));
+      
+    } catch (error) {
+      console.error("Error adding to cart:", error);
+      if (error.response?.status === 401) {
+        localStorage.clear();
+        showToast("Session expired. Please login again.", "error");
+        setTimeout(() => navigate("/login"), 2000);
+      } else {
+        showToast("Failed to add to cart. Please try again.", "error");
+      }
+    } finally {
+      setAddingToCart(prev => ({ ...prev, [foodId]: false }));
+    }
+  };
 
   // ========== WISHLIST FUNCTIONS ==========
   
   const toggleWishlist = async (foodId, foodName) => {
-  const token = localStorage.getItem("access_token");
-  const user = localStorage.getItem("user");
-  
-  if (!token || !user) {
-    setPendingItem({ id: foodId, name: foodName });
-    setPendingAction("wishlist");
-    setShowLoginModal(true);
-    return;
-  }
+    const token = localStorage.getItem("access_token");
+    const user = localStorage.getItem("user");
+    
+    if (!token || !user) {
+      setPendingItem({ id: foodId, name: foodName });
+      setPendingAction("wishlist");
+      setShowLoginModal(true);
+      return;
+    }
 
-  setAddingToWishlist(prev => ({ ...prev, [foodId]: true }));
-  
-  const isInWishlist = wishlistItems.has(foodId);
-  
-  try {
-    if (isInWishlist) {
-      // ✅ Change this line
-      await axios.delete(`${API_BASE_URL}/api/wishlist/${foodId}/`, {
-        headers: { Authorization: `Bearer ${token}` }
-      });
-      setWishlistItems(prev => {
-        const newSet = new Set(prev);
-        newSet.delete(foodId);
-        return newSet;
-      });
-      showToast(`"${foodName}" removed from wishlist`, "info");
-      window.dispatchEvent(new Event('refreshWishlist'));
-    } else {
-      // ✅ Change this line
-      await axios.post(`${API_BASE_URL}/api/wishlist/`, 
-        { food_id: foodId }, 
-        { headers: { Authorization: `Bearer ${token}` } }
-      );
-      setWishlistItems(prev => new Set(prev).add(foodId));
-      showToast(`"${foodName}" added to wishlist!`, "success");
-      window.dispatchEvent(new Event('refreshWishlist'));
+    setAddingToWishlist(prev => ({ ...prev, [foodId]: true }));
+    
+    const isInWishlist = wishlistItems.has(foodId);
+    
+    try {
+      if (isInWishlist) {
+        await axios.delete(`${API_BASE_URL}/api/wishlist/${foodId}/`, {
+          headers: { Authorization: `Bearer ${token}` }
+        });
+        setWishlistItems(prev => {
+          const newSet = new Set(prev);
+          newSet.delete(foodId);
+          return newSet;
+        });
+        showToast(`"${foodName}" removed from wishlist`, "info");
+        window.dispatchEvent(new Event('refreshWishlist'));
+      } else {
+        await axios.post(`${API_BASE_URL}/api/wishlist/`, 
+          { food_id: foodId }, 
+          { headers: { Authorization: `Bearer ${token}` } }
+        );
+        setWishlistItems(prev => new Set(prev).add(foodId));
+        showToast(`"${foodName}" added to wishlist!`, "success");
+        window.dispatchEvent(new Event('refreshWishlist'));
+      }
+    } catch (error) {
+      console.error("Error updating wishlist:", error);
+      if (error.response?.status === 401) {
+        localStorage.clear();
+        showToast("Session expired. Please login again.", "error");
+        setTimeout(() => navigate("/login"), 2000);
+      } else {
+        showToast("Failed to update wishlist. Please try again.", "error");
+      }
+    } finally {
+      setAddingToWishlist(prev => ({ ...prev, [foodId]: false }));
     }
-  } catch (error) {
-    console.error("Error updating wishlist:", error);
-    if (error.response?.status === 401) {
-      localStorage.clear();
-      showToast("Session expired. Please login again.", "error");
-      setTimeout(() => navigate("/login"), 2000);
-    } else {
-      showToast("Failed to update wishlist. Please try again.", "error");
-    }
-  } finally {
-    setAddingToWishlist(prev => ({ ...prev, [foodId]: false }));
-  }
-};
+  };
 
   // ========== RENDER FUNCTIONS ==========
   
@@ -533,7 +529,7 @@ function Menu() {
         activeCategories.map(category => renderCategorySection(category))
       )}
 
-      {/* Styles */}
+      {/* Styles - unchanged */}
       <style>{`
         .toast-notification {
           position: fixed;
@@ -937,4 +933,4 @@ function Menu() {
   );
 }
 
-export default Menu;
+export default Menu;  
