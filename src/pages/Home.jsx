@@ -248,22 +248,25 @@ function Home() {
     return "https://via.placeholder.com/400x300?text=No+Image+Available";
   }
   
+  // If it's already an absolute URL, return as is
   if (imagePath.startsWith('http://') || imagePath.startsWith('https://')) {
-    return imagePath;
+    // Replace localhost with production URL if needed
+    return imagePath.replace('http://localhost:8000', 'https://eswari0207.pythonanywhere.com');
   }
   
-  // ✅ Get base URL from environment variable
-  const baseUrl = import.meta.env.VITE_API_URL || 'http://localhost:8000';
+  // For images, use the root domain (remove /api from VITE_API_URL if present)
+  let mediaBaseUrl = import.meta.env.VITE_API_URL || 'http://localhost:8000';
+  mediaBaseUrl = mediaBaseUrl.replace('/api', ''); // Remove /api for images
   
   if (imagePath.startsWith('/media/')) {
-    return `${baseUrl}${imagePath}`;
+    return `${mediaBaseUrl}${imagePath}`;
   }
   
   if (imagePath.startsWith('/')) {
-    return `${baseUrl}${imagePath}`;
+    return `${mediaBaseUrl}${imagePath}`;
   }
   
-  return `${baseUrl}/media/${imagePath}`;
+  return `${mediaBaseUrl}/media/${imagePath}`;
 };
 
   const getTestimonialImageUrl = (testimonial) => {
@@ -271,17 +274,17 @@ function Home() {
     return "https://randomuser.me/api/portraits/men/default.jpg";
   }
   
-  // ✅ Get base URL from environment variable
-  const baseUrl = import.meta.env.VITE_API_URL || 'http://localhost:8000';
+  // For images, use the root domain (without /api)
+  const mediaBaseUrl = 'https://eswari0207.pythonanywhere.com';
   
   if (testimonial.image) {
     if (testimonial.image.startsWith('http')) {
       return testimonial.image;
     }
     if (testimonial.image.startsWith('/media/')) {
-      return `${baseUrl}${testimonial.image}`;
+      return `${mediaBaseUrl}${testimonial.image}`;
     }
-    return `${baseUrl}/media/${testimonial.image}`;
+    return `${mediaBaseUrl}/media/${testimonial.image}`;
   }
   if (testimonial.image_url) {
     return testimonial.image_url;
