@@ -16,7 +16,7 @@ function Navbar({ isLoggedIn }) {
   const [showSuggestions, setShowSuggestions] = useState(false);
   
   // Use cart and wishlist contexts
-  const { cartCount, refreshCart } = useCart(); // Get cartCount and refreshCart from context
+  const { cartCount, refreshCart } = useCart();
   const { wishlistCount, refreshWishlist } = useWishlist();
   
   // Use ref to prevent multiple fetches
@@ -69,13 +69,12 @@ function Navbar({ isLoggedIn }) {
     'beverage': 'Beverage'
   };
   
-  // Add this useEffect in Navbar.jsx to listen for cart updates
+  // Add this useEffect to listen for cart updates
   useEffect(() => {
     const handleCartUpdate = () => {
       refreshCart();
     };
     
-    // Listen for custom cart update events
     window.addEventListener('cartUpdated', handleCartUpdate);
     window.addEventListener('refreshCart', handleCartUpdate);
     
@@ -90,7 +89,6 @@ function Navbar({ isLoggedIn }) {
     const fetchSuggestions = async () => {
       if (searchQuery.length > 0) {
         try {
-          // ✅ Updated URL to use environment variable
           const response = await fetch(`${API_BASE_URL}/search/?q=${encodeURIComponent(searchQuery)}`);
           const data = await response.json();
           
@@ -140,70 +138,58 @@ function Navbar({ isLoggedIn }) {
   };
 
   const handleSuggestionClick = (suggestion) => {
-    if (suggestion.isCategory) {
-      navigate(`/menu?search=${encodeURIComponent(suggestion.name)}`);
-    } else {
-      navigate(`/menu?search=${encodeURIComponent(suggestion.name)}`);
-    }
+    navigate(`/menu?search=${encodeURIComponent(suggestion.name)}`);
     setSearchQuery('');
     setShowSuggestions(false);
     setIsSearchOpen(false);
   };
 
-
-
-const handleLogout = async () => {
-  try {
-    const token = localStorage.getItem("access_token");
-    const refreshToken = localStorage.getItem("refresh_token");
-    const sessionId = localStorage.getItem("session_id");
-    
-    // Call the logout API if we have a token
-    if (token) {
-      try {
-        await axios.post(`${API_BASE_URL}/logout/`, {
-          refresh: refreshToken,
-          session_id: sessionId,
-          logout_all: false  // Set to true if you want to logout from all devices
-        }, {
-          headers: { 
-            'Authorization': `Bearer ${token}`,
-            'Content-Type': 'application/json'
-          }
-        });
-      } catch (apiError) {
-        console.error("Logout API error:", apiError);
-        // Continue with local cleanup even if API fails
+  const handleLogout = async () => {
+    try {
+      const token = localStorage.getItem("access_token");
+      const refreshToken = localStorage.getItem("refresh_token");
+      const sessionId = localStorage.getItem("session_id");
+      
+      if (token) {
+        try {
+          await axios.post(`${API_BASE_URL}/logout/`, {
+            refresh: refreshToken,
+            session_id: sessionId,
+            logout_all: false
+          }, {
+            headers: { 
+              'Authorization': `Bearer ${token}`,
+              'Content-Type': 'application/json'
+            }
+          });
+        } catch (apiError) {
+          console.error("Logout API error:", apiError);
+        }
       }
+    } catch (error) {
+      console.error("Logout error:", error);
+    } finally {
+      localStorage.removeItem('access_token');
+      localStorage.removeItem('refresh_token');
+      localStorage.removeItem('session_id');
+      localStorage.removeItem('user');
+      localStorage.removeItem('username');
+      localStorage.removeItem('email');
+      localStorage.removeItem('chat_session_id');
+      
+      delete axios.defaults.headers.common['Authorization'];
+      delete axios.defaults.headers.common['X-Session-ID'];
+      
+      if (typeof hasFetchedCart !== 'undefined' && hasFetchedCart.current) {
+        hasFetchedCart.current = false;
+      }
+      if (typeof hasFetchedWishlist !== 'undefined' && hasFetchedWishlist.current) {
+        hasFetchedWishlist.current = false;
+      }
+      
+      window.location.href = '/';
     }
-  } catch (error) {
-    console.error("Logout error:", error);
-  } finally {
-    // Always clear local storage regardless of API success
-    localStorage.removeItem('access_token');
-    localStorage.removeItem('refresh_token');
-    localStorage.removeItem('session_id');
-    localStorage.removeItem('user');
-    localStorage.removeItem('username');
-    localStorage.removeItem('email');
-    localStorage.removeItem('chat_session_id');
-    
-    // Clear axios defaults
-    delete axios.defaults.headers.common['Authorization'];
-    delete axios.defaults.headers.common['X-Session-ID'];
-    
-    // Reset fetch flags if they exist
-    if (typeof hasFetchedCart !== 'undefined' && hasFetchedCart.current) {
-      hasFetchedCart.current = false;
-    }
-    if (typeof hasFetchedWishlist !== 'undefined' && hasFetchedWishlist.current) {
-      hasFetchedWishlist.current = false;
-    }
-    
-    // Redirect to home page
-    window.location.href = '/';
-  }
-};
+  };
 
   return (
     <nav className="navbar navbar-expand-lg bg-dark navbar-dark px-3 shadow-sm sticky-top">
@@ -242,7 +228,7 @@ const handleLogout = async () => {
         <div className="collapse navbar-collapse" id="navbarContent">
           <div className="navbar-nav mx-auto mb-2 mb-lg-0">
             {/* Search Form - Desktop */}
-            <form onSubmit={handleSearch} className="d-none d-lg-block position-relative">
+            <form onSubmit={handleSearch} className="d-none d-lg-block position-relative" style={{ position: 'relative' }}>
               <div className="input-group" style={{ width: '350px' }}>
                 <input
                   type="text"
@@ -263,15 +249,14 @@ const handleLogout = async () => {
                 </button>
               </div>
               
-              {/* Search Suggestions Dropdown */}
+              {/* Search Suggestions Dropdown - Fixed Position */}
               {showSuggestions && searchSuggestions.length > 0 && (
-                <div className="position-absolute w-100 bg-dark rounded-3 shadow-lg mt-1" style={{ zIndex: 1000, maxHeight: '400px', overflowY: 'auto' }}>
+                <div className="search-suggestions-dropdown">
                   {searchSuggestions.map((item) => (
                     <div
                       key={item.id}
-                      className="px-3 py-2 border-bottom border-secondary hover-suggestion"
+                      className="suggestion-item"
                       onClick={() => handleSuggestionClick(item)}
-                      style={{ cursor: 'pointer' }}
                     >
                       {item.isCategory ? (
                         <div className="d-flex justify-content-between align-items-center">
@@ -314,7 +299,7 @@ const handleLogout = async () => {
                       )}
                     </div>
                   ))}
-                  <div className="px-3 py-2 text-center">
+                  <div className="suggestion-footer">
                     <button 
                       className="btn btn-sm btn-outline-light w-100"
                       onClick={handleSearch}
@@ -344,7 +329,6 @@ const handleLogout = async () => {
 
             {isLoggedIn ? (
               <>
-                {/* Wishlist with Badge */}
                 <NavLink className="nav-link position-relative" to="/wishlist">
                   <i className="fa-regular fa-heart"></i>
                   {wishlistCount > 0 && (
@@ -355,7 +339,6 @@ const handleLogout = async () => {
                   )}
                 </NavLink>
                 
-                {/* Cart with Badge - Now using cartCount from context */}
                 <NavLink className="nav-link position-relative" to="/cart">
                   <i className="fa-solid fa-cart-shopping"></i>
                   {cartCount > 0 && (
@@ -366,7 +349,6 @@ const handleLogout = async () => {
                   )}
                 </NavLink>
                 
-                {/* Profile Dropdown */}
                 <li className="nav-item dropdown">
                   <Link
                     className="nav-link dropdown-toggle d-flex align-items-center gap-2"
@@ -449,7 +431,7 @@ const handleLogout = async () => {
             </div>
           </form>
           {searchQuery.length > 0 && searchSuggestions.length > 0 && (
-            <div className="mt-2 bg-secondary rounded" style={{ maxHeight: '300px', overflowY: 'auto' }}>
+            <div className="mobile-suggestions">
               {searchSuggestions.slice(0, 5).map((item) => (
                 <div
                   key={item.id}
@@ -500,9 +482,62 @@ const handleLogout = async () => {
           font-size: 14px;
         }
         
-        .hover-suggestion:hover {
-          background-color: #2c3034;
+        /* Search Suggestions Dropdown Styles */
+        .search-suggestions-dropdown {
+          position: absolute;
+          top: 100%;
+          left: 0;
+          right: 0;
+          background: #1e1e1e;
+          border-radius: 12px;
+          box-shadow: 0 8px 24px rgba(0,0,0,0.3);
+          z-index: 1000;
+          max-height: 400px;
+          overflow-y: auto;
+          margin-top: 8px;
+          border: 1px solid #333;
+        }
+        
+        .suggestion-item {
+          padding: 12px 16px;
+          border-bottom: 1px solid #333;
           cursor: pointer;
+          transition: background 0.2s ease;
+        }
+        
+        .suggestion-item:hover {
+          background-color: #2c2c2c;
+        }
+        
+        .suggestion-footer {
+          padding: 12px 16px;
+          border-top: 1px solid #333;
+        }
+        
+        .search-suggestions-dropdown::-webkit-scrollbar {
+          width: 6px;
+        }
+        
+        .search-suggestions-dropdown::-webkit-scrollbar-track {
+          background: #333;
+          border-radius: 3px;
+        }
+        
+        .search-suggestions-dropdown::-webkit-scrollbar-thumb {
+          background: #666;
+          border-radius: 3px;
+        }
+        
+        .search-suggestions-dropdown::-webkit-scrollbar-thumb:hover {
+          background: #888;
+        }
+        
+        .mobile-suggestions {
+          margin-top: 8px;
+          background: #1e1e1e;
+          border-radius: 8px;
+          max-height: 300px;
+          overflow-y: auto;
         }
         
         @media (max-width: 992px) {
