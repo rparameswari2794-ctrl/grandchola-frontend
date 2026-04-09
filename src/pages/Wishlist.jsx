@@ -48,7 +48,7 @@ function Wishlist() {
       const token = localStorage.getItem("access_token");
       
       // ✅ Updated URL
-      const response = await axios.get(`${API_BASE_URL}/api/wishlist/`, {
+      const response = await axios.get(`${API_BASE_URL}/wishlist/`, {
         headers: { Authorization: `Bearer ${token}` }
       });
       
@@ -77,7 +77,7 @@ function Wishlist() {
     try {
       const token = localStorage.getItem("access_token");
       // ✅ Updated URL
-      await axios.delete(`${API_BASE_URL}/api/wishlist/${foodId}/`, {
+      await axios.delete(`${API_BASE_URL}/wishlist/${foodId}/`, {
         headers: { Authorization: `Bearer ${token}` }
       });
       
@@ -98,7 +98,7 @@ function Wishlist() {
     try {
       const token = localStorage.getItem("access_token");
       // ✅ Updated URL
-      await axios.post(`${API_BASE_URL}/api/cart/`, 
+      await axios.post(`${API_BASE_URL}/cart/`, 
         { food_id: foodId, quantity: 1 },
         { headers: { Authorization: `Bearer ${token}` } }
       );

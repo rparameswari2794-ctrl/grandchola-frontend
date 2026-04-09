@@ -4,6 +4,8 @@ import { useCart } from "../context/CartContext";
 
 // Add this line - use environment variable for API URL
 const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:8000';
+// Add this line - for images (remove /api from the URL)
+const MEDIA_BASE_URL = API_BASE_URL.replace('/api', '');
 
 // Local fallback image
 const FALLBACK_IMAGE = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='100' height='100' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' fill='%23f0f0f0'/%3E%3Ctext x='50%25' y='50%25' text-anchor='middle' dy='.3em' fill='%23999' font-size='12'%3E🍕%3C/text%3E%3C/svg%3E";
@@ -93,7 +95,7 @@ function Cart() {
     setImageErrors(prev => ({ ...prev, [itemId]: true }));
   };
 
-  // ✅ Fixed getImageUrl function - uses environment variable
+  // ✅ Fixed getImageUrl function - uses MEDIA_BASE_URL (without /api)
   const getImageUrl = (item) => {
     if (imageErrors[item.id]) {
       return FALLBACK_IMAGE;
@@ -102,12 +104,13 @@ function Cart() {
     const imagePath = item.food_item?.image;
     if (imagePath) {
       if (imagePath.startsWith('http')) {
-        return imagePath;
+        // Replace localhost with production URL
+        return imagePath.replace('http://localhost:8000', MEDIA_BASE_URL);
       }
       if (imagePath.startsWith('/media/')) {
-        return `${API_BASE_URL}${imagePath}`;
+        return `${MEDIA_BASE_URL}${imagePath}`;
       }
-      return `${API_BASE_URL}/media/${imagePath}`;
+      return `${MEDIA_BASE_URL}/media/${imagePath}`;
     }
     
     return FALLBACK_IMAGE;
