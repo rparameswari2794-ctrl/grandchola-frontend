@@ -2,6 +2,9 @@ import { useState, useEffect } from "react";
 import { useNavigate, Link } from "react-router-dom";
 import { useCart } from "../context/CartContext";
 
+// Add this line - use environment variable for API URL
+const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:8000';
+
 // Local fallback image
 const FALLBACK_IMAGE = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='100' height='100' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' fill='%23f0f0f0'/%3E%3Ctext x='50%25' y='50%25' text-anchor='middle' dy='.3em' fill='%23999' font-size='12'%3E🍕%3C/text%3E%3C/svg%3E";
 
@@ -90,6 +93,7 @@ function Cart() {
     setImageErrors(prev => ({ ...prev, [itemId]: true }));
   };
 
+  // ✅ Fixed getImageUrl function - uses environment variable
   const getImageUrl = (item) => {
     if (imageErrors[item.id]) {
       return FALLBACK_IMAGE;
@@ -101,9 +105,9 @@ function Cart() {
         return imagePath;
       }
       if (imagePath.startsWith('/media/')) {
-        return `http://localhost:8000${imagePath}`;
+        return `${API_BASE_URL}${imagePath}`;
       }
-      return `http://localhost:8000/media/${imagePath}`;
+      return `${API_BASE_URL}/media/${imagePath}`;
     }
     
     return FALLBACK_IMAGE;

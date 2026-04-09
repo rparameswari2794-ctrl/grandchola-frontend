@@ -1,7 +1,9 @@
+// axiosConfig.js
 import axios from 'axios';
 
-// Configure axios defaults
-axios.defaults.baseURL = 'http://localhost:8000';
+// Configure axios defaults - USE ENVIRONMENT VARIABLE
+const BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:8000';
+axios.defaults.baseURL = BASE_URL;
 
 // Add token to every request
 axios.interceptors.request.use(

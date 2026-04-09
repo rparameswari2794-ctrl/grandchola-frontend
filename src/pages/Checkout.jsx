@@ -3,6 +3,8 @@ import { useNavigate, Link } from "react-router-dom";
 import axios from "axios";
 import { useCart } from "../context/CartContext";
 
+const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:8000';
+
 function Checkout() {
   const navigate = useNavigate();
   const { cartItems, cartSummary, refreshCart } = useCart();
@@ -10,7 +12,6 @@ function Checkout() {
   const [processing, setProcessing] = useState(false);
   const [toast, setToast] = useState({ show: false, message: "", type: "" });
   
-  // Form state
   const [formData, setFormData] = useState({
     customer_name: "",
     customer_email: "",
@@ -21,7 +22,6 @@ function Checkout() {
   
   const [errors, setErrors] = useState({});
 
-  // Load user data on mount
   useEffect(() => {
     const token = localStorage.getItem("access_token");
     const user = localStorage.getItem("user");
@@ -31,7 +31,6 @@ function Checkout() {
       return;
     }
     
-    // Pre-fill user data
     try {
       const userData = JSON.parse(user);
       setFormData(prev => ({
@@ -43,11 +42,9 @@ function Checkout() {
       console.error("Error parsing user data:", e);
     }
     
-    // Load profile data
     loadUserProfile();
   }, [navigate]);
 
-  // Redirect if cart is empty
   useEffect(() => {
     if (cartItems.length === 0 && !loading) {
       showToast("Your cart is empty. Please add items before checkout.", "error");
@@ -58,7 +55,7 @@ function Checkout() {
   const loadUserProfile = async () => {
     try {
       const token = localStorage.getItem("access_token");
-      const response = await axios.get("/api/profile/", {
+      const response = await axios.get(`${API_BASE_URL}/api/profile/`, {
         headers: { Authorization: `Bearer ${token}` }
       });
       
@@ -72,32 +69,6 @@ function Checkout() {
       }
     } catch (error) {
       console.error("Error loading profile:", error);
-    }
-  };
-
-  const fetchOrderDetails = async (orderId) => {
-    try {
-      const token = localStorage.getItem("access_token");
-      const response = await axios.get("/api/orders/", {
-        headers: { Authorization: `Bearer ${token}` }
-      });
-      
-      console.log("All orders:", response.data);
-      console.log("Looking for order ID:", orderId);
-      
-      // Find the order by order_id
-      const order = response.data.find(o => o.order_id === orderId);
-      
-      if (order) {
-        console.log("Found order:", order);
-        return order;
-      } else {
-        console.error("Order not found with ID:", orderId);
-        return null;
-      }
-    } catch (error) {
-      console.error("Error fetching order details:", error);
-      return null;
     }
   };
 
@@ -117,27 +88,13 @@ function Checkout() {
   const validateForm = () => {
     const newErrors = {};
     
-    if (!formData.customer_name.trim()) {
-      newErrors.customer_name = "Full name is required";
-    }
-    
-    if (!formData.customer_email.trim()) {
-      newErrors.customer_email = "Email is required";
-    } else if (!/\S+@\S+\.\S+/.test(formData.customer_email)) {
-      newErrors.customer_email = "Email is invalid";
-    }
-    
-    if (!formData.customer_phone.trim()) {
-      newErrors.customer_phone = "Phone number is required";
-    } else if (!/^\d{10}$/.test(formData.customer_phone)) {
-      newErrors.customer_phone = "Phone number must be 10 digits";
-    }
-    
-    if (!formData.shipping_address.trim()) {
-      newErrors.shipping_address = "Shipping address is required";
-    } else if (formData.shipping_address.length < 10) {
-      newErrors.shipping_address = "Please enter a complete address";
-    }
+    if (!formData.customer_name.trim()) newErrors.customer_name = "Full name is required";
+    if (!formData.customer_email.trim()) newErrors.customer_email = "Email is required";
+    else if (!/\S+@\S+\.\S+/.test(formData.customer_email)) newErrors.customer_email = "Email is invalid";
+    if (!formData.customer_phone.trim()) newErrors.customer_phone = "Phone number is required";
+    else if (!/^\d{10}$/.test(formData.customer_phone)) newErrors.customer_phone = "Phone number must be 10 digits";
+    if (!formData.shipping_address.trim()) newErrors.shipping_address = "Shipping address is required";
+    else if (formData.shipping_address.length < 10) newErrors.shipping_address = "Please enter a complete address";
     
     setErrors(newErrors);
     return Object.keys(newErrors).length === 0;
@@ -158,33 +115,15 @@ function Checkout() {
     
     try {
       const token = localStorage.getItem("access_token");
-      const response = await axios.post("/api/create-order/", formData, {
+      const response = await axios.post(`${API_BASE_URL}/api/create-order/`, formData, {
         headers: { Authorization: `Bearer ${token}` }
       });
       
-      console.log("Order response:", response.data);
-      
       if (response.data.success) {
         if (response.data.payment_method === "cod") {
-          // Wait a bit for order to be saved in database
           await new Promise(resolve => setTimeout(resolve, 1000));
-          
-          // Fetch complete order details using the order_id from response
-          const orderDetails = await fetchOrderDetails(response.data.order_id);
-          
-          if (orderDetails) {
-            showToast("Order placed successfully!", "success");
-            // Redirect to order success page with order details
-            setTimeout(() => {
-              navigate("/order-success", { state: { orderData: orderDetails } });
-            }, 1500);
-          } else {
-            // If order details not found, still redirect to my orders
-            showToast("Order placed successfully!", "success");
-            setTimeout(() => {
-              navigate("/my-orders");
-            }, 1500);
-          }
+          showToast("Order placed successfully!", "success");
+          setTimeout(() => navigate("/my-orders"), 1500);
         } else if (response.data.payment_method === "razorpay") {
           initializeRazorpayPayment(response.data);
         }
@@ -204,7 +143,6 @@ function Checkout() {
       currency: orderData.currency,
       name: "Grand Chola Restaurant",
       description: `Order ${orderData.order_id}`,
-      image: "/logo.png",
       order_id: orderData.razorpay_order_id,
       handler: async function(response) {
         await verifyPayment(response, orderData.order_id);
@@ -214,12 +152,7 @@ function Checkout() {
         email: formData.customer_email,
         contact: formData.customer_phone
       },
-      notes: {
-        address: formData.shipping_address
-      },
-      theme: {
-        color: "#dc3545"
-      },
+      theme: { color: "#dc3545" },
       modal: {
         ondismiss: function() {
           setProcessing(false);
@@ -234,10 +167,9 @@ function Checkout() {
 
   const verifyPayment = async (paymentResponse, orderId) => {
     setProcessing(true);
-    
     try {
       const token = localStorage.getItem("access_token");
-      const response = await axios.post("/api/verify-payment/", {
+      const response = await axios.post(`${API_BASE_URL}/api/verify-payment/`, {
         razorpay_order_id: paymentResponse.razorpay_order_id,
         razorpay_payment_id: paymentResponse.razorpay_payment_id,
         razorpay_signature: paymentResponse.razorpay_signature
@@ -246,22 +178,8 @@ function Checkout() {
       });
       
       if (response.data.success) {
-        // Wait a bit for order to be updated
-        await new Promise(resolve => setTimeout(resolve, 1000));
-        
-        const orderDetails = await fetchOrderDetails(orderId);
-        
-        if (orderDetails) {
-          showToast("Payment successful! Order placed.", "success");
-          setTimeout(() => {
-            navigate("/order-success", { state: { orderData: orderDetails } });
-          }, 1500);
-        } else {
-          showToast("Payment successful! Order placed.", "success");
-          setTimeout(() => {
-            navigate("/my-orders");
-          }, 1500);
-        }
+        showToast("Payment successful! Order placed.", "success");
+        setTimeout(() => navigate("/my-orders"), 1500);
       }
     } catch (error) {
       console.error("Payment verification failed:", error);
@@ -289,7 +207,6 @@ function Checkout() {
 
   return (
     <div className="checkout-container">
-      {/* Toast Notification */}
       {toast.show && (
         <div className={`toast-notification ${toast.type}`}>
           <div className="toast-content">
@@ -300,7 +217,6 @@ function Checkout() {
       )}
 
       <div className="container my-5">
-        {/* Page Header */}
         <div className="page-header">
           <h1 className="page-title">
             <i className="fas fa-credit-card text-primary me-3"></i>
@@ -310,7 +226,6 @@ function Checkout() {
         </div>
 
         <div className="row">
-          {/* Checkout Form */}
           <div className="col-lg-7">
             <div className="checkout-form">
               <h4 className="form-title">
@@ -329,9 +244,7 @@ function Checkout() {
                     onChange={handleInputChange}
                     placeholder="Enter your full name"
                   />
-                  {errors.customer_name && (
-                    <div className="invalid-feedback">{errors.customer_name}</div>
-                  )}
+                  {errors.customer_name && <div className="invalid-feedback">{errors.customer_name}</div>}
                 </div>
                 
                 <div className="col-md-6 mb-3">
@@ -344,9 +257,7 @@ function Checkout() {
                     onChange={handleInputChange}
                     placeholder="your@email.com"
                   />
-                  {errors.customer_email && (
-                    <div className="invalid-feedback">{errors.customer_email}</div>
-                  )}
+                  {errors.customer_email && <div className="invalid-feedback">{errors.customer_email}</div>}
                 </div>
                 
                 <div className="col-md-6 mb-3">
@@ -360,9 +271,7 @@ function Checkout() {
                     placeholder="10-digit mobile number"
                     maxLength="10"
                   />
-                  {errors.customer_phone && (
-                    <div className="invalid-feedback">{errors.customer_phone}</div>
-                  )}
+                  {errors.customer_phone && <div className="invalid-feedback">{errors.customer_phone}</div>}
                 </div>
                 
                 <div className="col-12 mb-3">
@@ -375,9 +284,7 @@ function Checkout() {
                     rows="3"
                     placeholder="Enter your complete delivery address"
                   ></textarea>
-                  {errors.shipping_address && (
-                    <div className="invalid-feedback">{errors.shipping_address}</div>
-                  )}
+                  {errors.shipping_address && <div className="invalid-feedback">{errors.shipping_address}</div>}
                 </div>
               </div>
               
@@ -422,7 +329,6 @@ function Checkout() {
             </div>
           </div>
 
-          {/* Order Summary */}
           <div className="col-lg-5">
             <div className="order-summary">
               <h4 className="summary-title">Order Summary</h4>
@@ -448,30 +354,22 @@ function Checkout() {
                   <span>Subtotal:</span>
                   <span>₹{parseFloat(cartSummary.subtotal || 0).toFixed(2)}</span>
                 </div>
-                
                 <div className="summary-row">
                   <span>CGST (2.5%):</span>
                   <span>₹{parseFloat(cartSummary.cgst || 0).toFixed(2)}</span>
                 </div>
-                
                 <div className="summary-row">
                   <span>SGST (2.5%):</span>
                   <span>₹{parseFloat(cartSummary.sgst || 0).toFixed(2)}</span>
                 </div>
-                
                 <div className="summary-divider"></div>
-                
                 <div className="summary-row total">
                   <span>Total Amount:</span>
                   <span>₹{parseFloat(cartSummary.total || 0).toFixed(2)}</span>
                 </div>
               </div>
               
-              <button
-                className="place-order-btn"
-                onClick={handlePlaceOrder}
-                disabled={processing}
-              >
+              <button className="place-order-btn" onClick={handlePlaceOrder} disabled={processing}>
                 {processing ? (
                   <>
                     <span className="spinner-border spinner-border-sm me-2"></span>
@@ -513,43 +411,13 @@ function Checkout() {
           box-shadow: 0 4px 12px rgba(0,0,0,0.15);
         }
         
-        .toast-notification.success {
-          background-color: #28a745;
-          color: white;
-        }
+        .toast-notification.success { background-color: #28a745; color: white; }
+        .toast-notification.error { background-color: #dc3545; color: white; }
+        .toast-notification.info { background-color: #17a2b8; color: white; }
         
-        .toast-notification.error {
-          background-color: #dc3545;
-          color: white;
-        }
-        
-        .toast-notification.info {
-          background-color: #17a2b8;
-          color: white;
-        }
-        
-        .toast-content {
-          display: flex;
-          align-items: center;
-          font-size: 14px;
-        }
-        
-        .page-header {
-          text-align: center;
-          margin-bottom: 40px;
-        }
-        
-        .page-title {
-          font-size: 2rem;
-          font-weight: 700;
-          color: #333;
-          margin-bottom: 10px;
-        }
-        
-        .page-subtitle {
-          font-size: 1rem;
-          color: #666;
-        }
+        .page-header { text-align: center; margin-bottom: 40px; }
+        .page-title { font-size: 2rem; font-weight: 700; color: #333; margin-bottom: 10px; }
+        .page-subtitle { font-size: 1rem; color: #666; }
         
         .checkout-form {
           background: white;
@@ -567,27 +435,11 @@ function Checkout() {
           border-bottom: 2px solid #f0f0f0;
         }
         
-        .form-label {
-          font-weight: 500;
-          color: #555;
-          margin-bottom: 8px;
-        }
+        .form-label { font-weight: 500; color: #555; margin-bottom: 8px; }
+        .form-control { border: 1px solid #ddd; border-radius: 8px; padding: 10px 15px; }
+        .form-control:focus { border-color: #dc3545; box-shadow: 0 0 0 0.2rem rgba(220, 53, 69, 0.25); }
         
-        .form-control {
-          border: 1px solid #ddd;
-          border-radius: 8px;
-          padding: 10px 15px;
-        }
-        
-        .form-control:focus {
-          border-color: #dc3545;
-          box-shadow: 0 0 0 0.2rem rgba(220, 53, 69, 0.25);
-        }
-        
-        .payment-methods {
-          margin-top: 15px;
-        }
-        
+        .payment-methods { margin-top: 15px; }
         .payment-method {
           margin-bottom: 15px;
           padding: 15px;
@@ -595,26 +447,9 @@ function Checkout() {
           border-radius: 12px;
           transition: all 0.3s ease;
         }
-        
-        .payment-method:hover {
-          border-color: #dc3545;
-        }
-        
-        .payment-method input[type="radio"] {
-          margin-right: 10px;
-          accent-color: #dc3545;
-        }
-        
-        .payment-method label {
-          cursor: pointer;
-          margin: 0;
-          font-weight: 500;
-        }
-        
-        .payment-method small {
-          font-weight: normal;
-          margin-top: 5px;
-        }
+        .payment-method:hover { border-color: #dc3545; }
+        .payment-method input[type="radio"] { margin-right: 10px; accent-color: #dc3545; }
+        .payment-method label { cursor: pointer; margin: 0; font-weight: 500; }
         
         .order-summary {
           background: white;
@@ -634,12 +469,7 @@ function Checkout() {
           border-bottom: 2px solid #f0f0f0;
         }
         
-        .order-items {
-          max-height: 300px;
-          overflow-y: auto;
-          margin-bottom: 15px;
-        }
-        
+        .order-items { max-height: 300px; overflow-y: auto; margin-bottom: 15px; }
         .order-item {
           display: flex;
           justify-content: space-between;
@@ -647,51 +477,19 @@ function Checkout() {
           padding: 10px 0;
           border-bottom: 1px solid #f0f0f0;
         }
+        .order-item-name { font-size: 14px; font-weight: 500; color: #333; }
+        .order-item-quantity { font-size: 12px; color: #666; margin-left: 8px; }
+        .order-item-price { font-size: 14px; font-weight: 600; color: #dc3545; }
         
-        .order-item-info {
-          flex: 1;
-        }
-        
-        .order-item-name {
-          font-size: 14px;
-          font-weight: 500;
-          color: #333;
-        }
-        
-        .order-item-quantity {
-          font-size: 12px;
-          color: #666;
-          margin-left: 8px;
-        }
-        
-        .order-item-price {
-          font-size: 14px;
-          font-weight: 600;
-          color: #dc3545;
-        }
-        
-        .summary-details {
-          margin-bottom: 25px;
-        }
-        
+        .summary-details { margin-bottom: 25px; }
         .summary-row {
           display: flex;
           justify-content: space-between;
           padding: 10px 0;
           color: #666;
         }
-        
-        .summary-row.total {
-          font-size: 18px;
-          font-weight: 700;
-          color: #dc3545;
-        }
-        
-        .summary-divider {
-          height: 1px;
-          background: #e0e0e0;
-          margin: 15px 0;
-        }
+        .summary-row.total { font-size: 18px; font-weight: 700; color: #dc3545; }
+        .summary-divider { height: 1px; background: #e0e0e0; margin: 15px 0; }
         
         .place-order-btn {
           width: 100%;
@@ -706,53 +504,21 @@ function Checkout() {
           transition: all 0.3s ease;
           margin-bottom: 15px;
         }
+        .place-order-btn:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 4px 12px rgba(40, 167, 69, 0.4); }
+        .place-order-btn:disabled { opacity: 0.7; cursor: not-allowed; }
         
-        .place-order-btn:hover:not(:disabled) {
-          transform: translateY(-2px);
-          box-shadow: 0 4px 12px rgba(40, 167, 69, 0.4);
-        }
-        
-        .place-order-btn:disabled {
-          opacity: 0.7;
-          cursor: not-allowed;
-        }
-        
-        .back-to-cart {
-          display: block;
-          text-align: center;
-          color: #667eea;
-          text-decoration: none;
-          font-size: 14px;
-        }
-        
-        .back-to-cart:hover {
-          text-decoration: underline;
-        }
+        .back-to-cart { display: block; text-align: center; color: #667eea; text-decoration: none; font-size: 14px; }
+        .back-to-cart:hover { text-decoration: underline; }
         
         @keyframes slideInRight {
-          from {
-            transform: translateX(100%);
-            opacity: 0;
-          }
-          to {
-            transform: translateX(0);
-            opacity: 1;
-          }
+          from { transform: translateX(100%); opacity: 0; }
+          to { transform: translateX(0); opacity: 1; }
         }
         
         @media (max-width: 768px) {
-          .checkout-form {
-            padding: 20px;
-            margin-bottom: 20px;
-          }
-          
-          .page-title {
-            font-size: 1.5rem;
-          }
-          
-          .order-summary {
-            position: static;
-          }
+          .checkout-form { padding: 20px; margin-bottom: 20px; }
+          .page-title { font-size: 1.5rem; }
+          .order-summary { position: static; }
         }
       `}</style>
     </div>

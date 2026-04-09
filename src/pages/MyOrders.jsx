@@ -2,6 +2,9 @@ import { useState, useEffect } from "react";
 import axios from "axios";
 import { Link } from "react-router-dom";
 
+// Use environment variable for API URL
+const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:8000';
+
 function MyOrders() {
   const [orders, setOrders] = useState([]);
   const [filteredOrders, setFilteredOrders] = useState([]);
@@ -12,7 +15,6 @@ function MyOrders() {
   const [searchTerm, setSearchTerm] = useState("");
   const [reordering, setReordering] = useState(null);
 
-  // Order status options for filtering
   const statusOptions = [
     { value: "all", label: "All Orders", icon: "fa-list" },
     { value: "pending", label: "Pending", icon: "fa-clock" },
@@ -35,7 +37,10 @@ function MyOrders() {
   const fetchOrders = async () => {
     try {
       setLoading(true);
-      const response = await axios.get("/api/orders/");
+      const token = localStorage.getItem("access_token");
+      const response = await axios.get(`${API_BASE_URL}/api/orders/`, {
+        headers: { Authorization: `Bearer ${token}` }
+      });
       setOrders(response.data);
       setFilteredOrders(response.data);
     } catch (error) {
@@ -50,13 +55,9 @@ function MyOrders() {
 
   const filterAndSearchOrders = () => {
     let filtered = [...orders];
-
-    // Filter by status
     if (filterStatus !== "all") {
       filtered = filtered.filter((order) => order.order_status === filterStatus);
     }
-
-    // Filter by search term (order ID or customer name)
     if (searchTerm) {
       filtered = filtered.filter(
         (order) =>
@@ -64,21 +65,20 @@ function MyOrders() {
           order.customer_name.toLowerCase().includes(searchTerm.toLowerCase())
       );
     }
-
     setFilteredOrders(filtered);
   };
 
   const cancelOrder = async (orderId) => {
-    if (!window.confirm("Are you sure you want to cancel this order?")) {
-      return;
-    }
-
+    if (!window.confirm("Are you sure you want to cancel this order?")) return;
     setCancelling(orderId);
     try {
-      const response = await axios.post(`/api/order/${orderId}/cancel/`);
+      const token = localStorage.getItem("access_token");
+      const response = await axios.post(`${API_BASE_URL}/api/order/${orderId}/cancel/`, {}, {
+        headers: { Authorization: `Bearer ${token}` }
+      });
       if (response.data.success) {
         alert(response.data.message);
-        fetchOrders(); // Refresh orders
+        fetchOrders();
       }
     } catch (error) {
       alert(error.response?.data?.error || "Failed to cancel order");
@@ -90,11 +90,13 @@ function MyOrders() {
   const reorderItems = async (order) => {
     setReordering(order.order_id);
     try {
-      // Add all items from the order to cart
+      const token = localStorage.getItem("access_token");
       for (const item of order.order_items) {
-        await axios.post("/api/cart/", {
+        await axios.post(`${API_BASE_URL}/api/cart/`, {
           food_id: item.food_item.id,
           quantity: item.quantity,
+        }, {
+          headers: { Authorization: `Bearer ${token}` }
         });
       }
       alert("Items added to cart successfully!");
@@ -126,19 +128,6 @@ function MyOrders() {
     );
   };
 
-  const getProgressPercentage = (status) => {
-    const progress = {
-      pending: 10,
-      confirmed: 25,
-      preparing: 40,
-      packed: 60,
-      out_for_delivery: 80,
-      delivered: 100,
-      cancelled: 0,
-    };
-    return progress[status] || 0;
-  };
-
   const formatDate = (dateString) => {
     const options = { year: "numeric", month: "long", day: "numeric", hour: "2-digit", minute: "2-digit" };
     return new Date(dateString).toLocaleDateString(undefined, options);
@@ -158,7 +147,6 @@ function MyOrders() {
     <div className="container mt-4 mb-5">
       <div className="row">
         <div className="col-md-12">
-          {/* Page Header */}
           <div className="d-flex justify-content-between align-items-center mb-4">
             <div>
               <h2 className="mb-0">
@@ -175,7 +163,6 @@ function MyOrders() {
             </div>
           </div>
 
-          {/* Search and Filter Section */}
           <div className="card shadow-sm mb-4">
             <div className="card-body">
               <div className="row g-3">
@@ -211,7 +198,6 @@ function MyOrders() {
             </div>
           </div>
 
-          {/* Orders List */}
           {filteredOrders.length === 0 ? (
             <div className="card shadow-sm">
               <div className="card-body text-center py-5">
@@ -235,7 +221,6 @@ function MyOrders() {
               {filteredOrders.map((order) => (
                 <div className="col-12 mb-4" key={order.id}>
                   <div className="card shadow-sm border-0 rounded-4 overflow-hidden">
-                    {/* Order Header */}
                     <div className="card-header bg-white border-bottom py-3">
                       <div className="row align-items-center">
                         <div className="col-md-4">
@@ -264,37 +249,8 @@ function MyOrders() {
                       </div>
                     </div>
 
-                    {/* Order Body */}
                     <div className="card-body p-0">
-                      {/* Progress Bar */}
-                      {order.order_status !== "cancelled" && (
-                        <div className="p-3 bg-light">
-                          <div className="progress" style={{ height: "8px" }}>
-                            <div
-                              className="progress-bar progress-bar-striped progress-bar-animated"
-                              style={{
-                                width: `${getProgressPercentage(order.order_status)}%`,
-                                backgroundColor:
-                                  order.order_status === "delivered"
-                                    ? "#28a745"
-                                    : order.order_status === "cancelled"
-                                    ? "#dc3545"
-                                    : "#007bff",
-                              }}
-                            ></div>
-                          </div>
-                          <div className="d-flex justify-content-between mt-2 small text-muted">
-                            <span>Ordered</span>
-                            <span>Confirmed</span>
-                            <span>Preparing</span>
-                            <span>Packed</span>
-                            <span>Delivered</span>
-                          </div>
-                        </div>
-                      )}
-
                       <div className="row g-0">
-                        {/* Order Items */}
                         <div className="col-md-8 p-3">
                           <h6 className="fw-bold mb-3">
                             <i className="fas fa-list-ul me-2 text-primary"></i>
@@ -330,7 +286,6 @@ function MyOrders() {
                             </table>
                           </div>
 
-                          {/* Delivery Address */}
                           <div className="mt-3 p-3 bg-light rounded">
                             <h6 className="fw-bold mb-2">
                               <i className="fas fa-map-marker-alt text-danger me-2"></i>
@@ -344,7 +299,6 @@ function MyOrders() {
                           </div>
                         </div>
 
-                        {/* Order Summary */}
                         <div className="col-md-4 bg-light p-3">
                           <h6 className="fw-bold mb-3">
                             <i className="fas fa-receipt me-2 text-primary"></i>
@@ -369,54 +323,16 @@ function MyOrders() {
                               ₹{parseFloat(order.total_amount).toFixed(2)}
                             </span>
                           </div>
-                          <hr />
-                          <div className="d-flex justify-content-between mb-2">
-                            <span>Payment Method:</span>
-                            <span>
-                              {order.payment_method === "razorpay" ? (
-                                <>
-                                  <i className="fas fa-credit-card me-1 text-primary"></i>
-                                  Razorpay
-                                </>
-                              ) : (
-                                <>
-                                  <i className="fas fa-money-bill-wave me-1 text-success"></i>
-                                  Cash on Delivery
-                                </>
-                              )}
-                            </span>
-                          </div>
-                          <div className="d-flex justify-content-between">
-                            <span>Payment Status:</span>
-                            <span
-                              className={`badge ${
-                                order.payment_status === "paid"
-                                  ? "bg-success"
-                                  : order.payment_status === "failed"
-                                  ? "bg-danger"
-                                  : "bg-warning"
-                              }`}
-                            >
-                              {order.payment_status}
-                            </span>
-                          </div>
                         </div>
                       </div>
                     </div>
 
-                    {/* Order Footer */}
                     <div className="card-footer bg-white border-top py-3">
                       <div className="d-flex justify-content-between align-items-center flex-wrap gap-2">
                         <div>
                           <button
                             className="btn btn-sm btn-outline-secondary me-2"
-                            onClick={() => {
-                              if (selectedOrder === order.id) {
-                                setSelectedOrder(null);
-                              } else {
-                                setSelectedOrder(order.id);
-                              }
-                            }}
+                            onClick={() => setSelectedOrder(selectedOrder === order.id ? null : order.id)}
                           >
                             <i className="fas fa-chevron-down me-1"></i>
                             {selectedOrder === order.id ? "Hide Details" : "View Details"}
@@ -442,39 +358,28 @@ function MyOrders() {
                           )}
                         </div>
                         <div>
-                          {order.order_status !== "delivered" &&
-                            order.order_status !== "cancelled" && (
-                              <button
-                                className="btn btn-sm btn-danger"
-                                onClick={() => cancelOrder(order.order_id)}
-                                disabled={cancelling === order.order_id}
-                              >
-                                {cancelling === order.order_id ? (
-                                  <>
-                                    <span className="spinner-border spinner-border-sm me-1"></span>
-                                    Cancelling...
-                                  </>
-                                ) : (
-                                  <>
-                                    <i className="fas fa-times-circle me-1"></i>
-                                    Cancel Order
-                                  </>
-                                )}
-                              </button>
-                            )}
-                          {order.order_status === "delivered" && (
+                          {order.order_status !== "delivered" && order.order_status !== "cancelled" && (
                             <button
-                              className="btn btn-sm btn-success"
-                              onClick={() => (window.location.href = "/feedback")}
+                              className="btn btn-sm btn-danger"
+                              onClick={() => cancelOrder(order.order_id)}
+                              disabled={cancelling === order.order_id}
                             >
-                              <i className="fas fa-star me-1"></i>
-                              Rate & Review
+                              {cancelling === order.order_id ? (
+                                <>
+                                  <span className="spinner-border spinner-border-sm me-1"></span>
+                                  Cancelling...
+                                </>
+                              ) : (
+                                <>
+                                  <i className="fas fa-times-circle me-1"></i>
+                                  Cancel Order
+                                </>
+                              )}
                             </button>
                           )}
                         </div>
                       </div>
 
-                      {/* Expanded Details */}
                       {selectedOrder === order.id && (
                         <div className="mt-3 p-3 bg-light rounded">
                           <h6 className="fw-bold mb-2">
@@ -483,31 +388,13 @@ function MyOrders() {
                           </h6>
                           <div className="row">
                             <div className="col-md-6">
-                              <p className="mb-1">
-                                <strong>Customer Name:</strong> {order.customer_name}
-                              </p>
-                              <p className="mb-1">
-                                <strong>Customer Email:</strong> {order.customer_email}
-                              </p>
-                              <p className="mb-1">
-                                <strong>Customer Phone:</strong> {order.customer_phone}
-                              </p>
+                              <p className="mb-1"><strong>Customer Name:</strong> {order.customer_name}</p>
+                              <p className="mb-1"><strong>Customer Email:</strong> {order.customer_email}</p>
+                              <p className="mb-1"><strong>Customer Phone:</strong> {order.customer_phone}</p>
                             </div>
                             <div className="col-md-6">
-                              <p className="mb-1">
-                                <strong>Order Date:</strong> {formatDate(order.created_at)}
-                              </p>
-                              <p className="mb-1">
-                                <strong>Last Updated:</strong> {formatDate(order.updated_at)}
-                              </p>
-                              <p className="mb-1">
-                                <strong>Estimated Delivery:</strong>{" "}
-                                {order.order_status === "delivered"
-                                  ? "Delivered"
-                                  : order.order_status === "out_for_delivery"
-                                  ? "Today (30-45 min)"
-                                  : "Within 2-3 hours"}
-                              </p>
+                              <p className="mb-1"><strong>Order Date:</strong> {formatDate(order.created_at)}</p>
+                              <p className="mb-1"><strong>Last Updated:</strong> {formatDate(order.updated_at)}</p>
                             </div>
                           </div>
                         </div>

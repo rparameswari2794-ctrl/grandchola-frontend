@@ -2,6 +2,8 @@ import { useState, useEffect } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import api from "../services/api"; // Import the api file
 
+const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:8000';
+
 function Home() {
   const navigate = useNavigate();
   const [currentSlide, setCurrentSlide] = useState(0);
@@ -236,55 +238,62 @@ function Home() {
   };
 
   const getImageUrl = (item) => {
-    if (imageErrors[item.id]) {
-      return "https://via.placeholder.com/400x300?text=Image+Not+Found";
-    }
-    
-    const imagePath = item.image || item.image_url || item.image_path;
-    
-    if (!imagePath) {
-      return "https://via.placeholder.com/400x300?text=No+Image+Available";
-    }
-    
-    if (imagePath.startsWith('http://') || imagePath.startsWith('https://')) {
-      return imagePath;
-    }
-    
-    if (imagePath.startsWith('/media/')) {
-      return `http://localhost:8000${imagePath}`;
-    }
-    
-    if (imagePath.startsWith('/')) {
-      return `http://localhost:8000${imagePath}`;
-    }
-    
-    return `http://localhost:8000/media/${imagePath}`;
-  };
+  if (imageErrors[item.id]) {
+    return "https://via.placeholder.com/400x300?text=Image+Not+Found";
+  }
+  
+  const imagePath = item.image || item.image_url || item.image_path;
+  
+  if (!imagePath) {
+    return "https://via.placeholder.com/400x300?text=No+Image+Available";
+  }
+  
+  if (imagePath.startsWith('http://') || imagePath.startsWith('https://')) {
+    return imagePath;
+  }
+  
+  // ✅ Get base URL from environment variable
+  const baseUrl = import.meta.env.VITE_API_URL || 'http://localhost:8000';
+  
+  if (imagePath.startsWith('/media/')) {
+    return `${baseUrl}${imagePath}`;
+  }
+  
+  if (imagePath.startsWith('/')) {
+    return `${baseUrl}${imagePath}`;
+  }
+  
+  return `${baseUrl}/media/${imagePath}`;
+};
 
   const getTestimonialImageUrl = (testimonial) => {
-    if (imageErrors[`testimonial_${testimonial.id}`]) {
-      return "https://randomuser.me/api/portraits/men/default.jpg";
+  if (imageErrors[`testimonial_${testimonial.id}`]) {
+    return "https://randomuser.me/api/portraits/men/default.jpg";
+  }
+  
+  // ✅ Get base URL from environment variable
+  const baseUrl = import.meta.env.VITE_API_URL || 'http://localhost:8000';
+  
+  if (testimonial.image) {
+    if (testimonial.image.startsWith('http')) {
+      return testimonial.image;
     }
-    if (testimonial.image) {
-      if (testimonial.image.startsWith('http')) {
-        return testimonial.image;
-      }
-      if (testimonial.image.startsWith('/media/')) {
-        return `http://localhost:8000${testimonial.image}`;
-      }
-      return `http://localhost:8000/media/${testimonial.image}`;
+    if (testimonial.image.startsWith('/media/')) {
+      return `${baseUrl}${testimonial.image}`;
     }
-    if (testimonial.image_url) {
-      return testimonial.image_url;
-    }
-    const defaultImages = {
-      "Rahul Sharma": "https://randomuser.me/api/portraits/men/1.jpg",
-      "Priya Patel": "https://randomuser.me/api/portraits/women/2.jpg",
-      "Amit Kumar": "https://randomuser.me/api/portraits/men/3.jpg",
-      "Neha Singh": "https://randomuser.me/api/portraits/women/4.jpg",
-    };
-    return defaultImages[testimonial.name] || "https://randomuser.me/api/portraits/men/1.jpg";
+    return `${baseUrl}/media/${testimonial.image}`;
+  }
+  if (testimonial.image_url) {
+    return testimonial.image_url;
+  }
+  const defaultImages = {
+    "Rahul Sharma": "https://randomuser.me/api/portraits/men/1.jpg",
+    "Priya Patel": "https://randomuser.me/api/portraits/women/2.jpg",
+    "Amit Kumar": "https://randomuser.me/api/portraits/men/3.jpg",
+    "Neha Singh": "https://randomuser.me/api/portraits/women/4.jpg",
   };
+  return defaultImages[testimonial.name] || "https://randomuser.me/api/portraits/men/1.jpg";
+};
 
   const handleTestimonialImageError = (id) => {
     setImageErrors(prev => ({ ...prev, [`testimonial_${id}`]: true }));

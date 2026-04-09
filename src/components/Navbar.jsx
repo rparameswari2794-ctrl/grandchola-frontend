@@ -4,6 +4,9 @@ import axios from "axios";
 import { useWishlist } from "../context/WishlistContext";
 import { useCart } from "../context/CartContext";
 
+// Add this line - use environment variable for API URL
+const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:8000';
+
 function Navbar({ isLoggedIn }) {
   const navigate = useNavigate();
   const [username, setUsername] = useState('');
@@ -65,28 +68,30 @@ function Navbar({ isLoggedIn }) {
     'dessert': 'Dessert',
     'beverage': 'Beverage'
   };
+  
   // Add this useEffect in Navbar.jsx to listen for cart updates
-useEffect(() => {
-  const handleCartUpdate = () => {
-    refreshCart();
-  };
-  
-  // Listen for custom cart update events
-  window.addEventListener('cartUpdated', handleCartUpdate);
-  window.addEventListener('refreshCart', handleCartUpdate);
-  
-  return () => {
-    window.removeEventListener('cartUpdated', handleCartUpdate);
-    window.removeEventListener('refreshCart', handleCartUpdate);
-  };
-}, [refreshCart]);
+  useEffect(() => {
+    const handleCartUpdate = () => {
+      refreshCart();
+    };
+    
+    // Listen for custom cart update events
+    window.addEventListener('cartUpdated', handleCartUpdate);
+    window.addEventListener('refreshCart', handleCartUpdate);
+    
+    return () => {
+      window.removeEventListener('cartUpdated', handleCartUpdate);
+      window.removeEventListener('refreshCart', handleCartUpdate);
+    };
+  }, [refreshCart]);
 
   // Fetch search suggestions with debounce
   useEffect(() => {
     const fetchSuggestions = async () => {
       if (searchQuery.length > 0) {
         try {
-          const response = await fetch(`/api/search/?q=${encodeURIComponent(searchQuery)}`);
+          // ✅ Updated URL to use environment variable
+          const response = await fetch(`${API_BASE_URL}/api/search/?q=${encodeURIComponent(searchQuery)}`);
           const data = await response.json();
           
           const foodSuggestions = (data.results || []).slice(0, 6);

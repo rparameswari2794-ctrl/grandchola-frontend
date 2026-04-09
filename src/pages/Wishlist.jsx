@@ -2,6 +2,9 @@ import { useState, useEffect } from "react";
 import { useNavigate, Link } from "react-router-dom";
 import axios from "axios";
 
+// Add this line - use environment variable for API URL
+const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:8000';
+
 // Local fallback image
 const FALLBACK_IMAGE = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='200' viewBox='0 0 300 200'%3E%3Crect width='300' height='200' fill='%23f0f0f0'/%3E%3Ctext x='50%25' y='50%25' text-anchor='middle' dy='.3em' fill='%23999' font-size='14'%3E🍕 No Image%3C/text%3E%3C/svg%3E";
 
@@ -44,7 +47,8 @@ function Wishlist() {
       setError(null);
       const token = localStorage.getItem("access_token");
       
-      const response = await axios.get("/api/wishlist/", {
+      // ✅ Updated URL
+      const response = await axios.get(`${API_BASE_URL}/api/wishlist/`, {
         headers: { Authorization: `Bearer ${token}` }
       });
       
@@ -72,7 +76,8 @@ function Wishlist() {
     
     try {
       const token = localStorage.getItem("access_token");
-      await axios.delete(`/api/wishlist/${foodId}/`, {
+      // ✅ Updated URL
+      await axios.delete(`${API_BASE_URL}/api/wishlist/${foodId}/`, {
         headers: { Authorization: `Bearer ${token}` }
       });
       
@@ -92,7 +97,8 @@ function Wishlist() {
     
     try {
       const token = localStorage.getItem("access_token");
-      await axios.post("/api/cart/", 
+      // ✅ Updated URL
+      await axios.post(`${API_BASE_URL}/api/cart/`, 
         { food_id: foodId, quantity: 1 },
         { headers: { Authorization: `Bearer ${token}` } }
       );
@@ -109,6 +115,7 @@ function Wishlist() {
     setImageErrors(prev => ({ ...prev, [foodId]: true }));
   };
 
+  // ✅ Updated getImageUrl function
   const getImageUrl = (item) => {
     if (imageErrors[item.food_id]) {
       return FALLBACK_IMAGE;
@@ -119,9 +126,9 @@ function Wishlist() {
         return item.food_image;
       }
       if (item.food_image.startsWith('/media/')) {
-        return `http://localhost:8000${item.food_image}`;
+        return `${API_BASE_URL}${item.food_image}`;
       }
-      return `http://localhost:8000/media/${item.food_image}`;
+      return `${API_BASE_URL}/media/${item.food_image}`;
     }
     
     return FALLBACK_IMAGE;

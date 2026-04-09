@@ -2,7 +2,7 @@ import { useState, useEffect, useRef } from "react";
 import { useNavigate, Link, useLocation } from "react-router-dom";
 import axios from "axios";
 
-const API_BASE_URL = 'http://localhost:8000';
+const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:8000';
 
 // Local fallback image
 const FALLBACK_IMAGE = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='200' viewBox='0 0 300 200'%3E%3Crect width='300' height='200' fill='%23f0f0f0'/%3E%3Ctext x='50%25' y='50%25' text-anchor='middle' dy='.3em' fill='%23999' font-size='14'%3E🍕 No Image%3C/text%3E%3C/svg%3E";
@@ -178,27 +178,27 @@ function Menu() {
   };
 
   const getImageUrl = (food) => {
-    if (imageErrors[food.id]) {
-      return FALLBACK_IMAGE;
-    }
-    
-    if (food.image) {
-      if (food.image.startsWith('http')) {
-        return food.image;
-      }
-      if (food.image.startsWith('/media/')) {
-        return `http://localhost:8000${food.image}`;
-      }
-      return `http://localhost:8000/media/${food.image}`;
-    }
-    
-    if (food.image_url && food.image_url !== 'https://via.placeholder.com/300') {
-      return food.image_url;
-    }
-    
+  if (imageErrors[food.id]) {
     return FALLBACK_IMAGE;
-  };
-
+  }
+  
+  // ✅ Use the same API_BASE_URL for images
+  if (food.image) {
+    if (food.image.startsWith('http')) {
+      return food.image;
+    }
+    if (food.image.startsWith('/media/')) {
+      return `${API_BASE_URL}${food.image}`;
+    }
+    return `${API_BASE_URL}/media/${food.image}`;
+  }
+  
+  if (food.image_url && food.image_url !== 'https://via.placeholder.com/300') {
+    return food.image_url;
+  }
+  
+  return FALLBACK_IMAGE;
+};
   const handleImageError = (foodId) => {
     setImageErrors(prev => ({ ...prev, [foodId]: true }));
   };

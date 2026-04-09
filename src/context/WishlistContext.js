@@ -1,9 +1,9 @@
-// WishlistContext.js - Fixed version with correct URL
+// WishlistContext.js - Fixed version with environment variable
 import React, { createContext, useState, useContext, useEffect } from 'react';
 import axios from 'axios';
 
-// Set the base URL for all axios requests
-const API_BASE_URL = 'http://localhost:8000';
+// Set the base URL using environment variable
+const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:8000';
 
 // Create Context
 const WishlistContext = createContext();
@@ -34,14 +34,12 @@ export const WishlistProvider = ({ children }) => {
 
     setLoading(true);
     try {
-      // ✅ Use full URL with port 8000
       const response = await axios.get(`${API_BASE_URL}/api/wishlist/`, {
         headers: { Authorization: `Bearer ${token}` }
       });
       setWishlistItems(response.data);
       setWishlistCount(response.data.length);
     } catch (error) {
-      // Only log if not 403 (which is expected for non-logged in users)
       if (error.response?.status !== 403) {
         console.error("Error fetching wishlist:", error);
       }
@@ -60,12 +58,11 @@ export const WishlistProvider = ({ children }) => {
     }
 
     try {
-      // ✅ Use full URL with port 8000
       await axios.post(`${API_BASE_URL}/api/wishlist/`, 
         { food_id: foodId }, 
         { headers: { Authorization: `Bearer ${token}` } }
       );
-      await fetchWishlist(); // Refresh wishlist after adding
+      await fetchWishlist();
       return { success: true, message: `"${foodName}" added to wishlist!` };
     } catch (error) {
       console.error("Error adding to wishlist:", error);
@@ -84,11 +81,10 @@ export const WishlistProvider = ({ children }) => {
     }
 
     try {
-      // ✅ Use full URL with port 8000
       await axios.delete(`${API_BASE_URL}/api/wishlist/${foodId}/`, {
         headers: { Authorization: `Bearer ${token}` }
       });
-      await fetchWishlist(); // Refresh wishlist after removing
+      await fetchWishlist();
       return { success: true, message: `"${foodName}" removed from wishlist` };
     } catch (error) {
       console.error("Error removing from wishlist:", error);
@@ -107,13 +103,12 @@ export const WishlistProvider = ({ children }) => {
     if (!token) return { success: false };
 
     try {
-      // Delete each item individually
       for (const item of wishlistItems) {
         await axios.delete(`${API_BASE_URL}/api/wishlist/${item.food_id}/`, {
           headers: { Authorization: `Bearer ${token}` }
         });
       }
-      await fetchWishlist(); // Refresh after clearing
+      await fetchWishlist();
       return { success: true, message: "Wishlist cleared successfully" };
     } catch (error) {
       console.error("Error clearing wishlist:", error);
@@ -125,7 +120,6 @@ export const WishlistProvider = ({ children }) => {
   useEffect(() => {
     fetchWishlist();
 
-    // Listen for storage events (when user logs in/out in another tab)
     const handleStorageChange = () => {
       const token = localStorage.getItem("access_token");
       if (token) {
@@ -138,7 +132,6 @@ export const WishlistProvider = ({ children }) => {
     
     window.addEventListener('storage', handleStorageChange);
     
-    // Listen for custom event to refresh wishlist
     const handleRefreshWishlist = () => {
       fetchWishlist();
     };
@@ -151,7 +144,6 @@ export const WishlistProvider = ({ children }) => {
     };
   }, []);
 
-  // Return the provider with children
   return React.createElement(
     WishlistContext.Provider,
     {

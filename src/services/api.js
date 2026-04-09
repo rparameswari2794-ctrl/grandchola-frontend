@@ -1,8 +1,8 @@
 // api.js
 import axios from 'axios';
 
-// Base URL for all requests
-const BASE_URL = 'http://localhost:8000';
+// Base URL for all requests - USE ENVIRONMENT VARIABLE
+const BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:8000';
 
 // Public API instance (no custom headers)
 export const publicApi = axios.create({
