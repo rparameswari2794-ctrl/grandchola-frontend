@@ -6,7 +6,7 @@ const BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:8000';
 
 // Public API instance (no custom headers)
 export const publicApi = axios.create({
-  baseURL: `${BASE_URL}/api`,
+  baseURL: `${BASE_URL}`,
   headers: {
     'Content-Type': 'application/json',
   },
@@ -14,7 +14,7 @@ export const publicApi = axios.create({
 
 // Private API instance (with authentication headers)
 export const privateApi = axios.create({
-  baseURL: `${BASE_URL}/api`,
+  baseURL: `${BASE_URL}`,
   headers: {
     'Content-Type': 'application/json',
   },
