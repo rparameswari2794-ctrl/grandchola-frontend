@@ -182,15 +182,17 @@ function Menu() {
     return FALLBACK_IMAGE;
   }
   
-  // ✅ Use the same API_BASE_URL for images
+  // Get the base URL without /api for images
+  const baseUrl = import.meta.env.VITE_API_URL || 'http://localhost:8000';
+  
   if (food.image) {
     if (food.image.startsWith('http')) {
       return food.image;
     }
     if (food.image.startsWith('/media/')) {
-      return `${API_BASE_URL}${food.image}`;
+      return `${baseUrl}${food.image}`;
     }
-    return `${API_BASE_URL}/media/${food.image}`;
+    return `${baseUrl}/media/${food.image}`;
   }
   
   if (food.image_url && food.image_url !== 'https://via.placeholder.com/300') {
@@ -199,6 +201,7 @@ function Menu() {
   
   return FALLBACK_IMAGE;
 };
+
   const handleImageError = (foodId) => {
     setImageErrors(prev => ({ ...prev, [foodId]: true }));
   };
